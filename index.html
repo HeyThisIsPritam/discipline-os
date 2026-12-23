@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Discipline OS" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Discipline OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            oled: '#09090b',
+            card: '#18181b',
+            cardborder: '#27272a'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background-color: #09090b;
+      color: #fafafa;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* iOS Safe Area Insets */
+    .pt-safe {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .pb-safe-nav {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .nav-safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-oled text-zinc-100 antialiased selection:bg-emerald-500/30">
+
+  <!-- Main Mobile App Container -->
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative bg-oled">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 w-[90%] max-w-sm">
+      <div class="bg-zinc-900/95 backdrop-blur-md border border-zinc-700 text-zinc-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold">
+        <span id="toast-icon" class="text-emerald-400 text-sm">●</span>
+        <span id="toast-msg" class="flex-1">Saved</span>
+      </div>
+    </div>
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-oled/90 backdrop-blur-xl border-b border-zinc-800/80 px-4 pt-safe pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-extrabold tracking-tight text-white">Discipline OS</h1>
+            <span id="diet-day-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">NON-VEG DAY</span>
+          </div>
+          <p id="header-date" class="text-[11px] font-medium text-zinc-400 mt-0.5">Loading date...</p>
+        </div>
+        <button onclick="openSettingsModal()" aria-label="Settings" class="w-10 h-10 rounded-2xl bg-card border border-cardborder flex items-center justify-center text-zinc-300 hover:text-white active:scale-95 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: TODAY ==================== -->
+    <main id="tab-today" class="tab-panel flex-1 px-4 pt-4 pb-safe-nav space-y-4">
+
+      <!-- Daily Completion & BMI Summary -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 flex items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold text-zinc-400">Daily Execution</div>
+          <div id="today-summary-text" class="text-sm font-bold text-white">0 of 14 steps done</div>
+          <div class="inline-flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-full px-2.5 py-1 text-[11px] font-medium text-zinc-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span id="today-bmi-pill">74.0 kg → 65 kg | BMI 26.5</span>
+          </div>
+        </div>
+        <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+          <svg class="w-16 h-16" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#27272a" stroke-width="6"></circle>
+            <circle id="progress-ring" class="progress-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+          </svg>
+          <span id="progress-pct" class="absolute text-xs font-extrabold text-white">0%</span>
+        </div>
+      </section>
+
+      <!-- 3.0L Water Tracker -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-1.5">💧 3.0 L Water Tracker</h2>
+            <p class="text-[11px] text-zinc-400">Tap each 500 ml glass as you finish</p>
+          </div>
+          <div class="text-right">
+            <span id="water-total" class="text-sm font-extrabold text-sky-400">0.0 L</span>
+            <span class="text-xs text-zinc-500"> / 3.0 L</span>
+          </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+          <div id="water-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="water-glasses" class="grid grid-cols-6 gap-2"></div>
+      </section>
+
+      <!-- Quick Day Modifiers Bar -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Quick Day Modifiers</h2>
+          <span class="text-[10px] font-semibold text-emerald-400">Saved Locally</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-travel-mode" onclick="toggleTravelMode()" class="flex items-center justify-between p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 text-left transition active:scale-95">
+            <div>
+              <div class="text-xs font-bold text-white">🚆 Travel Mode</div>
+              <div id="travel-sub" class="text-[10px] text-zinc-400 mt-0.5">Standard WFH</div>
+            </div>
+            <div id="travel-dot" class="w-3 h-3 rounded-full bg-zinc-700"></div>
+          </button>
+
+          <button id="btn-eating-out" onclick="toggleEatingOut()" class="flex items-center justify-between p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 text-left transition active:scale-95">
+            <div>
+              <div class="text-xs font-bold text-white">🍽️ Eating Out</div>
+              <div id="eating-out-sub" class="text-[10px] text-zinc-400 mt-0.5">Home Meals</div>
+            </div>
+            <div id="eating-out-dot" class="w-3 h-3 rounded-full bg-zinc-700"></div>
+          </button>
+        </div>
+
+        <!-- Eating Outside Meal Selector -->
+        <div id="eating-out-options" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 space-y-2">
+          <div class="text-[11px] font-semibold text-amber-300">Calorie-Banking: Which meal is outside?</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-out-lunch" onclick="setEatingOutMeal('lunch')" class="py-2 px-3 rounded-xl text-xs font-bold border transition">Outside Lunch</button>
+            <button id="btn-out-dinner" onclick="setEatingOutMeal('dinner')" class="py-2 px-3 rounded-xl text-xs font-bold border transition">Outside Dinner</button>
+          </div>
+        </div>
+
+        <!-- 11:15 AM Non-Veg Kitchen Check -->
+        <div id="kitchen-check-box" class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-300">🍳 11:15 AM Kitchen Check</span>
+            <span id="kitchen-active-label" class="text-[10px] font-bold text-emerald-400">Select Protein</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setKitchenProtein('fish')" id="btn-prot-fish" class="py-2 px-1 rounded-xl text-[11px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-300 active:scale-95 transition">🐟 Fish</button>
+            <button onclick="setKitchenProtein('chicken')" id="btn-prot-chicken" class="py-2 px-1 rounded-xl text-[11px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-300 active:scale-95 transition">🍗 Chicken</button>
+            <button onclick="setKitchenProtein('mutton')" id="btn-prot-mutton" class="py-2 px-1 rounded-xl text-[11px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-300 active:scale-95 transition">🍖 Mutton</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Schedule Modifier Card -->
+      <section class="bg-card border border-emerald-500/30 rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">✨ AI Schedule Modifier</h2>
+          <span id="ai-model-tag" class="text-[10px] text-zinc-400">gemini-2.5-flash</span>
+        </div>
+        <textarea id="ai-schedule-input" rows="2" placeholder="e.g., No workout tomorrow, 5 AM train, eating out lunch" class="w-full bg-oled border border-zinc-800 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"></textarea>
+        <button id="btn-ai-modify" onclick="runAiScheduleModify()" class="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition active:scale-95">
+          Apply with Gemini AI
+        </button>
+      </section>
+
+      <!-- 14-Step Daily Routine Header -->
+      <div class="flex items-center justify-between pt-1">
+        <h2 class="text-sm font-bold text-white">Daily Routine</h2>
+        <div class="flex items-center gap-2">
+          <button onclick="openTaskModal()" class="text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-xl active:scale-95">+ Add</button>
+          <button onclick="confirmResetRoutine()" class="text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 px-3 py-1.5 rounded-xl active:scale-95">Reset WFH</button>
+        </div>
+      </div>
+
+      <!-- Tasks Container -->
+      <div id="tasks-list" class="space-y-2.5"></div>
+    </main>
+
+    <!-- ==================== TAB 2: CHECK-IN ==================== -->
+    <main id="tab-checkin" class="tab-panel hidden flex-1 px-4 pt-4 pb-safe-nav space-y-4">
+      <!-- Daily Weight & BMI Tracker -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Weight & BMI Tracker</h2>
+            <p class="text-[11px] text-zinc-400">Height: 167 cm • Goal: 64–66 kg</p>
+          </div>
+          <span id="checkin-bmi-badge" class="text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">BMI: 26.5</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="weight-input" type="number" step="0.1" min="40" max="150" value="74.0" class="flex-1 bg-oled border border-zinc-800 rounded-2xl px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          <button onclick="saveDailyWeight()" class="bg-emerald-500 text-zinc-950 font-extrabold text-xs px-5 py-3 rounded-2xl active:scale-95 transition">Log kg</button>
+        </div>
+        <p id="bmi-clinical-note" class="text-[11px] text-zinc-400 bg-oled border border-zinc-800/80 rounded-2xl p-3">
+          Indian clinical cutoff: Normal &lt; 22.9, Overweight 23.0–24.9, Obesity Class I ≥ 25.0. Target 64–66 kg puts you at a lean ~22.9–23.6 BMI.
+        </p>
+      </section>
+
+      <!-- Photo Comparison Cards -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Day 1 vs. Today Photo</h2>
+          <span class="text-[10px] text-zinc-500">Auto-compressed (450px)</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Day 1 Baseline -->
+          <div class="space-y-2">
+            <div class="relative aspect-[3/4] rounded-2xl bg-oled border border-dashed border-zinc-700 overflow-hidden flex items-center justify-center">
+              <img id="img-baseline" class="hidden w-full h-full object-cover" alt="Day 1 Baseline" />
+              <div id="placeholder-baseline" class="text-center p-2">
+                <div class="text-2xl">📸</div>
+                <div class="text-[11px] font-semibold text-zinc-400 mt-1">Day 1 Baseline</div>
+              </div>
+              <span class="absolute top-2 left-2 bg-black/75 text-[10px] font-bold px-2 py-0.5 rounded-lg text-amber-400">DAY 1</span>
+            </div>
+            <label class="block w-full text-center py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-300 cursor-pointer active:scale-95">
+              Set Baseline
+              <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'baseline')" />
+            </label>
+          </div>
+
+          <!-- Today Photo -->
+          <div class="space-y-2">
+            <div class="relative aspect-[3/4] rounded-2xl bg-oled border border-dashed border-emerald-500/40 overflow-hidden flex items-center justify-center">
+              <img id="img-today" class="hidden w-full h-full object-cover" alt="Today Photo" />
+              <div id="placeholder-today" class="text-center p-2">
+                <div class="text-2xl">🤳</div>
+                <div class="text-[11px] font-semibold text-zinc-400 mt-1">Today's Photo</div>
+              </div>
+              <span class="absolute top-2 left-2 bg-black/75 text-[10px] font-bold px-2 py-0.5 rounded-lg text-emerald-400">TODAY</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="block text-center py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-400 cursor-pointer active:scale-95">
+                📷 Cam
+                <input type="file" accept="image/*" capture="user" class="hidden" onchange="handlePhotoUpload(event, 'today')" />
+              </label>
+              <label class="block text-center py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-300 cursor-pointer active:scale-95">
+                🖼️ File
+                <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'today')" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-analyze-mentor" onclick="analyzeWithGeminiMentor()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition">
+          🧠 Get Ruthless Mentor AI Feedback
+        </button>
+
+        <div id="ai-feedback-box" class="hidden bg-oled border border-emerald-500/30 rounded-2xl p-4 space-y-2 text-xs text-zinc-200 leading-relaxed">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+            <span class="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">Mentor Evaluation</span>
+            <span id="ai-feedback-date" class="text-[10px] text-zinc-500">Saved</span>
+          </div>
+          <div id="ai-feedback-content" class="whitespace-pre-line"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 3: PLAN ==================== -->
+    <main id="tab-plan" class="tab-panel hidden flex-1 px-4 pt-4 pb-safe-nav space-y-4">
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Meals & Home Workout</h2>
+          <p class="text-[11px] text-zinc-400">1,750–1,800 kcal • 110–115g Protein • 5x Home Split</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 bg-oled p-1 rounded-2xl border border-zinc-800">
+          <button id="subtab-meals" onclick="switchPlanSubtab('meals')" class="py-2 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 transition">🍽️ BMI Meals</button>
+          <button id="subtab-workout" onclick="switchPlanSubtab('workout')" class="py-2 rounded-xl text-xs font-bold text-zinc-400 transition">💪 Home Workout</button>
+        </div>
+      </section>
+
+      <!-- MEALS VIEW -->
+      <div id="plan-meals-view" class="space-y-3">
+        <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-2.5 text-xs">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Non-Veg Days (Mon / Wed / Thu / Fri)</h3>
+          <div class="bg-oled rounded-2xl p-3 border border-zinc-800 text-zinc-300">
+            <strong class="text-white">🐟 Fish (150–180g) / 🍗 Chicken (150g lean):</strong> Lunch with 1 katori rice + salad; Dinner with 2 thin rotis + sabzi. Skim excess gravy oil.
+          </div>
+          <div class="bg-oled rounded-2xl p-3 border border-amber-500/30 text-zinc-300">
+            <strong class="text-amber-400">🍖 Mutton Tight-Portion Cap:</strong> Max 100–120g lean pieces (drain oil), cut Lunch rice to ¾ katori, Dinner to 1–2 thin rotis, + add 2 boiled egg whites or 100g curd.
+          </div>
+          <div class="bg-oled rounded-2xl p-3 border border-emerald-500/30 text-zinc-300">
+            <strong class="text-emerald-400">🍽️ Eating Outside Calorie-Banking:</strong> Sat & Sun switch to Non-Veg (Tue stays Veg). Trim 350–450 kcal carbs/oil from home meals. Pick grilled/tandoori protein; skip sugary drinks & fried starters.
+          </div>
+        </section>
+
+        <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3 text-xs">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">3-Day Veg Rotation (Tue / Sat / Sun)</h3>
+          <div class="bg-oled rounded-2xl p-3.5 border border-zinc-800 space-y-1 text-zinc-400">
+            <div class="font-bold text-white text-sm">Tuesday — Spiced Home Comfort</div>
+            <p><strong class="text-zinc-200">AM:</strong> 100g spiced paneer bhurji + 2 thin rotis + zero-sugar tea</p>
+            <p><strong class="text-zinc-200">Lunch:</strong> Salad + 120g low-oil paneer curry + dal + 100g curd + 1 katori rice</p>
+            <p><strong class="text-zinc-200">5:30 PM:</strong> Spicy sprouted moong/chana chaat + final tea</p>
+            <p><strong class="text-zinc-200">Dinner:</strong> 50g dry soya chunks chilly/stir-fry + dal/sabzi + 2 thin rotis</p>
+          </div>
+          <div class="bg-oled rounded-2xl p-3.5 border border-zinc-800 space-y-1 text-zinc-400">
+            <div class="font-bold text-white text-sm">Saturday — Chatpata & Tandoori</div>
+            <p><strong class="text-zinc-200">AM:</strong> 2 moong/besan chillas stuffed with 75g paneer + 100g curd + tea</p>
+            <p><strong class="text-zinc-200">Lunch:</strong> Salad + 50g soya kosha + rajma/chole + 100g curd + 1 katori rice</p>
+            <p><strong class="text-zinc-200">5:30 PM:</strong> 30g roasted soya nuts/makhana + 30g roasted chana + final tea</p>
+            <p><strong class="text-zinc-200">Dinner:</strong> 120g tawa/tandoori paneer tikka + sautéed veggies + 2 thin rotis</p>
+          </div>
+          <div class="bg-oled rounded-2xl p-3.5 border border-zinc-800 space-y-1 text-zinc-400">
+            <div class="font-bold text-white text-sm">Sunday — Classic Bengali Veg</div>
+            <p><strong class="text-zinc-200">AM:</strong> 50g dry soya pulao/bhurji + 150g curd + tea</p>
+            <p><strong class="text-zinc-200">Lunch:</strong> Salad + 100g paneer/chhena dalna + dal + 150g curd + 1 katori rice</p>
+            <p><strong class="text-zinc-200">5:30 PM:</strong> 1 bowl boiled chana chaat + 10 almonds + final tea</p>
+            <p><strong class="text-zinc-200">Dinner:</strong> 100g paneer/tofu bhurji + sabzi + 2 thin rotis</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- WORKOUT VIEW -->
+      <div id="plan-workout-view" class="hidden space-y-3">
+        <!-- Rest & HIIT Timer -->
+        <section class="bg-card border border-emerald-500/30 rounded-3xl p-4 text-center space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Rest & HIIT Timer</span>
+            <span id="timer-mode-label" class="text-[10px] font-bold bg-zinc-900 px-2.5 py-0.5 rounded-full text-zinc-300">60s Rest</span>
+          </div>
+          <div id="timer-display" class="text-5xl font-extrabold tracking-tight text-white tabular-nums">01:00</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setTimerPreset(60, '60s Rest')" class="py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200 active:scale-95">60s Rest</button>
+            <button onclick="setTimerPreset(45, '45s HIIT Work')" class="py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400 active:scale-95">45s Work</button>
+            <button onclick="setTimerPreset(15, '15s HIIT Rest')" class="py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-400 active:scale-95">15s Rest</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-timer-toggle" onclick="toggleTimer()" class="py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 font-extrabold text-xs active:scale-95">Start</button>
+            <button onclick="resetTimer()" class="py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold text-xs active:scale-95">Reset</button>
+          </div>
+        </section>
+
+        <!-- 7-Day Home Workout Split -->
+        <div id="workout-split-list" class="space-y-2.5"></div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: ARCHIVE ==================== -->
+    <main id="tab-archive" class="tab-panel hidden flex-1 px-4 pt-4 pb-safe-nav space-y-4">
+      <!-- Progress Summary -->
+      <section class="grid grid-cols-2 gap-3">
+        <div class="bg-card border border-cardborder rounded-3xl p-4">
+          <div class="text-[11px] font-semibold text-zinc-400">Today Completed</div>
+          <div id="stat-today-comp" class="text-2xl font-extrabold text-emerald-400 mt-1">0/14</div>
+          <div class="text-[10px] text-zinc-500 mt-0.5">Daily routine</div>
+        </div>
+        <div class="bg-card border border-cardborder rounded-3xl p-4">
+          <div class="text-[11px] font-semibold text-zinc-400">Days Logged</div>
+          <div id="stat-days-logged" class="text-2xl font-extrabold text-white mt-1">1</div>
+          <div class="text-[10px] text-zinc-500 mt-0.5">Stored on iPhone</div>
+        </div>
+        <div class="bg-card border border-cardborder rounded-3xl p-4">
+          <div class="text-[11px] font-semibold text-zinc-400">Weight vs Goal</div>
+          <div id="stat-weight" class="text-2xl font-extrabold text-amber-400 mt-1">74.0 kg</div>
+          <div class="text-[10px] text-zinc-500 mt-0.5">Target: 64–66 kg</div>
+        </div>
+        <div class="bg-card border border-cardborder rounded-3xl p-4">
+          <div class="text-[11px] font-semibold text-zinc-400">Water Streak</div>
+          <div id="stat-water-streak" class="text-2xl font-extrabold text-sky-400 mt-1">0 d</div>
+          <div class="text-[10px] text-zinc-500 mt-0.5">Days hitting 3.0 L</div>
+        </div>
+      </section>
+
+      <!-- Gemini Notebook Export -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Gemini Notebook Export</h2>
+          <span class="text-[10px] text-zinc-500">Markdown</span>
+        </div>
+        <textarea id="notebook-md-output" rows="8" readonly placeholder="Tap Copy or Download to generate today's clean Markdown report..." class="w-full bg-oled border border-zinc-800 rounded-2xl p-3 text-[11px] font-mono text-zinc-300 focus:outline-none"></textarea>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="copyNotebookMarkdown()" class="py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-extrabold text-xs active:scale-95">📋 Copy Markdown</button>
+          <button onclick="downloadNotebookMarkdown()" class="py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold text-xs active:scale-95">⬇️ Download .md</button>
+        </div>
+      </section>
+
+      <!-- Data Safety: JSON Backup & Restore -->
+      <section class="bg-card border border-cardborder rounded-3xl p-4 space-y-3">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Data Safety (iPhone Files)</h2>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Back up all your logs, photos, and weight history to iPhone Files anytime.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportJsonBackup()" class="py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-white font-bold text-xs active:scale-95">💾 Export Backup</button>
+          <label class="py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-amber-400 font-bold text-xs text-center cursor-pointer active:scale-95">
+            📂 Restore Backup
+            <input type="file" accept="application/json" class="hidden" onchange="restoreJsonBackup(event)" />
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== FIXED BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-card/95 backdrop-blur-xl border-t border-cardborder px-2 pt-2 nav-safe-bottom z-40">
+      <div class="grid grid-cols-4 gap-1">
+        <button onclick="switchTab('today')" id="nav-today" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-emerald-400 bg-emerald-500/10 transition">
+          <span class="text-lg leading-none">✅</span>
+          <span class="text-[10px] font-bold mt-1">Today</span>
+        </button>
+        <button onclick="switchTab('checkin')" id="nav-checkin" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-zinc-400 transition">
+          <span class="text-lg leading-none">📸</span>
+          <span class="text-[10px] font-bold mt-1">Check-In</span>
+        </button>
+        <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-zinc-400 transition">
+          <span class="text-lg leading-none">📋</span>
+          <span class="text-[10px] font-bold mt-1">Plan</span>
+        </button>
+        <button onclick="switchTab('archive')" id="nav-archive" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-zinc-400 transition">
+          <span class="text-lg leading-none">📓</span>
+          <span class="text-[10px] font-bold mt-1">Archive</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== SETTINGS & GEMINI API KEY MODAL ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-md bg-card border border-zinc-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-white">Settings & Gemini API Key</h3>
+          <button onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white text-lg px-2">✕</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-zinc-300">Google AI Studio API Key</label>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11px] font-bold text-emerald-400 underline">Get Free Key ↗</a>
+            </div>
+            <input id="settings-api-key" type="password" placeholder="AIzaSy..." class="w-full bg-oled border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Gemini Model</label>
+            <select id="settings-model" class="w-full bg-oled border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            </select>
+          </div>
+
+          <p class="text-[11px] text-zinc-400 bg-oled border border-zinc-800 rounded-xl p-3">
+            🔒 Privacy: Your API key is stored strictly on your iPhone in browser <code class="text-zinc-300">localStorage</code> and sent only to Google's official Gemini API.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-test-api" onclick="testGeminiConnection()" class="py-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs font-bold active:scale-95">Test Connection</button>
+          <button onclick="saveSettings()" class="py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-extrabold active:scale-95">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ADD / EDIT TASK MODAL ==================== -->
+    <div id="task-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-md bg-card border border-zinc-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 id="task-modal-title" class="text-base font-extrabold text-white">Edit Task</h3>
+          <button onclick="closeTaskModal()" class="text-zinc-400 hover:text-white text-lg px-2">✕</button>
+        </div>
+        <input type="hidden" id="modal-task-id" />
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Time</label>
+            <input id="modal-task-time" type="text" class="w-full bg-oled border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Title</label>
+            <input id="modal-task-name" type="text" class="w-full bg-oled border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Details / Portions</label>
+            <textarea id="modal-task-notes" rows="3" class="w-full bg-oled border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-delete-task" onclick="deleteCurrentModalTask()" class="hidden px-4 py-2.5 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-bold">Delete</button>
+          <button onclick="closeTaskModal()" class="flex-1 py-2.5 rounded-2xl bg-zinc-900 text-zinc-300 text-xs font-bold">Cancel</button>
+          <button onclick="saveTaskModal()" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-extrabold">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CONFIRM MODAL ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-card border border-zinc-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h3 class="text-base font-extrabold text-white">Reset Today's Routine?</h3>
+        <p class="text-xs text-zinc-400">This restores your standard 14-step WFH routine and clears Travel/Eating-Out overrides for today.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeConfirmModal()" class="py-2.5 rounded-2xl bg-zinc-900 text-zinc-300 text-xs font-bold">Cancel</button>
+          <button id="confirm-ok-btn" class="py-2.5 rounded-2xl bg-amber-500 text-zinc-950 text-xs font-extrabold">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 100% STANDALONE LOCALSTORAGE + GEMINI APP LOGIC ==================== -->
+  <script>
+    // ---------- Storage Keys ----------
+    const STORAGE_KEY = 'discipline_os_v2_data';
+    const SETTINGS_KEY = 'discipline_os_v2_settings';
+
+    const todayKey = new Date().toISOString().split('T')[0];
+
+    // ---------- Default 14-Step Routine ----------
+    function getDefaultTasks() {
+      return [
+        { id: 't1', time: '08:30 AM', title: 'Step 1: Wake Up, 500ml Water & Daylight', notes: 'Drink 500ml water before any tea, brush teeth, get 5–10 min daylight, change into workout clothes.', done: false },
+        { id: 't2', time: '09:00 AM', title: 'Step 2: Home Workout (45–50 min)', notes: 'Follow today’s split in the Plan tab. Sip water during the session.', done: false },
+        { id: 't3', time: '10:00 AM', title: 'Step 3: Shower & Morning Skincare', notes: 'Eye Balm → Minimalist Moisturizer → Re’equil Sunscreen → Vaseline Lotion (arms/neck) → WishCare Lip Balm.', done: false },
+        { id: 't4', time: '10:30 AM', title: 'Step 4: Breakfast (~450 kcal / 30g P), Tea & 500ml Water', notes: 'Protein-anchored breakfast (3 eggs / 100g paneer / 50g soya) + 2 thin rotis. Zero-sugar morning tea AFTER food + 500ml water.', done: false },
+        { id: 't5', time: '11:15 AM', title: 'Non-Veg Kitchen Check (Mon/Wed/Thu/Fri)', notes: 'Check if Fish, Chicken, or Mutton is cooking today and tap the Kitchen Check pill above.', done: false },
+        { id: 't6', time: '12:00 PM', title: 'Work Start, 500ml Water & 20-20-20 Eye Rule', notes: 'Keep 1L bottle on desk, wear computer glasses, look 20 ft away for 20 sec every 20 min.', done: false },
+        { id: 't7', time: '02:30 PM', title: 'Lunch (~580 kcal / 38g P), 500ml Water & Outing SPF', notes: 'Plate Rule: 1/2 salad & sabzi, 1/4 protein, 1 katori rice or 2 rotis. Reapply Sunscreen & Lip Balm before any shop run.', done: false },
+        { id: 't8', time: '05:30 PM', title: 'Evening Tea Cutoff (~250 kcal / 15g P)', notes: 'Final zero-sugar tea + clean snack (40g roasted chana / sprouts / almonds). Zero shop snacks & plain-water face rinse after outing.', done: false },
+        { id: 't9', time: '09:15 PM', title: 'Dinner (~500 kcal / 32g P) & Final 500ml Water', notes: 'Log off at 9:00 PM. 2 thin rotis + high protein + sabzi (skip white rice at night). Hit 3.0L water total.', done: false },
+        { id: 't10', time: '09:45 PM', title: 'Reels & Relaxation Window', notes: 'Hard stop at 10:30 PM. Watch sitting on a chair/sofa—never in bed.', done: false },
+        { id: 't11', time: '10:00 PM', title: 'Next-Day Schedule Check-In', notes: 'Decide tomorrow: Workout? Wake-up? Travel? Eating Out? Use AI Modifier above.', done: false },
+        { id: 't12', time: '10:30 PM', title: 'Night Skincare Routine', notes: 'Minimalist Cleanser → Derma Night Serum → Eye Balm → Minimalist Moisturizer → Vaseline Lotion → WishCare Lip Balm.', done: false },
+        { id: 't13', time: '11:00 PM', title: 'Call with Fiancée', notes: 'Audio-only, dim lights, screen off.', done: false },
+        { id: 't14', time: '12:15 AM', title: 'Call Cutoff, Phone Across Room & Lights Out 12:30 AM', notes: 'Plug phone in across the room. Zero post-call reels. Lights out by 12:30 AM.', done: false }
+      ];
+    }
+
+    const WORKOUT_SPLIT = [
+      { day: 'Monday', focus: 'Push + Core', exercises: ['Push-ups / Incline Push-ups (4×10–15)', 'Pike Push-ups (3×8–12)', 'Chair Dips (3×10–12)', 'Plank (3×45–60s)', 'Mountain Climbers (3×30s)'] },
+      { day: 'Tuesday', focus: 'Legs + Cardio', exercises: ['Bodyweight Squats (4×15–20)', 'Reverse Lunges (3×12/leg)', 'Glute Bridges (3×15)', 'Calf Raises (3×20)', 'Jumping Jacks (3×45s)'] },
+      { day: 'Wednesday', focus: 'Active Recovery', exercises: ['30–40 min Brisk Walk', '10 min Full-Body Mobility & Stretching'] },
+      { day: 'Thursday', focus: 'Back + Core', exercises: ['Loaded Backpack Rows (4×12–15)', 'Superman Holds (3×15)', 'Prone Y-T-W Raises (3×12)', 'Dead Bugs (3×12/side)', 'Side Plank (3×30s/side)'] },
+      { day: 'Friday', focus: 'Full-Body Fat Burn (45s/15s)', exercises: ['Round 1: Squats → Push-ups → Lunges → Backpack Rows → Plank Taps', 'Round 2: Repeat Circuit', 'Round 3: Repeat Circuit', 'Round 4: Repeat Circuit'] },
+      { day: 'Saturday', focus: 'Lower + Core', exercises: ['Bulgarian Split Squats (3×10/leg)', 'Wall Sit (3×45s)', 'Leg Raises (3×12)', 'Bicycle Crunches (3×20)'] },
+      { day: 'Sunday', focus: 'Rest & Recovery', exercises: ['Light Walk (8,000+ steps)', 'Gentle Mobility & Stretching'] }
+    ];
+
+    // ---------- Load / Save Store ----------
+    function loadSettings() {
+      try {
+        return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { apiKey: '', model: 'gemini-2.5-flash' };
+      } catch {
+        return { apiKey: '', model: 'gemini-2.5-flash' };
+      }
+    }
+
+    function loadStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (raw && typeof raw === 'object') return raw;
+      } catch {}
+      return { baselinePhoto: null, latestWeight: 74.0, weightHistory: [], days: {} };
+    }
+
+    let settings = loadSettings();
+    let store = loadStore();
+
+    if (!store.days[todayKey]) {
+      store.days[todayKey] = {
+        date: todayKey,
+        tasks: getDefaultTasks(),
+        waterCount: 0,
+        travelMode: false,
+        eatingOut: false,
+        eatingOutMeal: 'lunch',
+        kitchenProtein: null,
+        weight: store.latestWeight || 74.0,
+        workoutChecks: {},
+        todayPhoto: null,
+        latestFeedback: null
+      };
+      persistStore();
+    }
+
+    function todayState() {
+      return store.days[todayKey];
+    }
+
+    function persistStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {
+        showToast('Storage full — export backup & clear old photos', 'error');
+      }
+    }
+
+    // ---------- Toast ----------
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.textContent = type === 'error' ? '✕' : '●';
+      icon.className = type === 'error' ? 'text-red-400 text-sm font-bold' : 'text-emerald-400 text-sm';
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none');
+        el.classList.remove('opacity-100');
+      }, 2800);
+    }
+
+    // ---------- Day Type Helper ----------
+    function getDietDayInfo() {
+      const d = new Date();
+      const idx = d.getDay(); // 0 Sun, 1 Mon, 2 Tue, 3 Wed, 4 Thu, 5 Fri, 6 Sat
+      const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const isTue = idx === 2;
+      const isSatSun = idx === 0 || idx === 6;
+      const eatingOut = todayState().eatingOut;
+
+      let badgeText = 'NON-VEG DAY';
+      let isVeg = false;
+      if (isTue) {
+        badgeText = 'VEG DAY';
+        isVeg = true;
+      } else if (isSatSun) {
+        if (eatingOut) {
+          badgeText = 'NON-VEG (OUTSIDE)';
+          isVeg = false;
+        } else {
+          badgeText = 'VEG DAY';
+          isVeg = true;
+        }
+      }
+      return {
+        dayName: names[idx],
+        formatted: d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }),
+        badgeText,
+        isVeg
+      };
+    }
+
+    // ---------- Render Functions ----------
+    function renderAll() {
+      renderHeader();
+      renderWater();
+      renderModifiers();
+      renderTasks();
+      renderCheckin();
+      renderWorkoutSplit();
+      renderArchive();
+    }
+
+    function renderHeader() {
+      const s = todayState();
+      const info = getDietDayInfo();
+      document.getElementById('header-date').textContent = info.formatted;
+      document.getElementById('ai-model-tag').textContent = settings.model || 'gemini-2.5-flash';
+
+      const badge = document.getElementById('diet-day-badge');
+      badge.textContent = info.badgeText;
+      badge.className = info.isVeg
+        ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+        : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+
+      const total = s.tasks.length;
+      const done = s.tasks.filter(t => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('today-summary-text').textContent = `${done} of ${total} steps done`;
+      document.getElementById('progress-pct').textContent = `${pct}%`;
+      document.getElementById('progress-ring').style.strokeDashoffset = 163.36 - (pct / 100) * 163.36;
+
+      const w = Number(s.weight || store.latestWeight || 74.0);
+      const bmi = (w / (1.67 * 1.67)).toFixed(1);
+      document.getElementById('today-bmi-pill').textContent = `${w.toFixed(1)} kg → 65 kg | BMI ${bmi}`;
+      document.getElementById('checkin-bmi-badge').textContent = `BMI: ${bmi}`;
+      document.getElementById('weight-input').value = w.toFixed(1);
+    }
+
+    function renderWater() {
+      const count = todayState().waterCount || 0;
+      const container = document.getElementById('water-glasses');
+      container.innerHTML = '';
+      for (let i = 1; i <= 6; i++) {
+        const filled = i <= count;
+        const btn = document.createElement('button');
+        btn.onclick = () => toggleWater(i);
+        btn.className = `py-2.5 rounded-2xl border flex flex-col items-center justify-center transition active:scale-90 ${
+          filled ? 'bg-sky-500/20 border-sky-400/60 text-sky-300' : 'bg-oled border-zinc-800 text-zinc-600'
+        }`;
+        btn.innerHTML = `<span class="text-sm">${filled ? '💧' : '○'}</span><span class="text-[9px] font-bold mt-0.5">500</span>`;
+        container.appendChild(btn);
+      }
+      document.getElementById('water-total').textContent = `${(count * 0.5).toFixed(1)} L`;
+      document.getElementById('water-bar').style.width = `${(count / 6) * 100}%`;
+    }
+
+    function renderModifiers() {
+      const s = todayState();
+      const info = getDietDayInfo();
+
+      const tBtn = document.getElementById('btn-travel-mode');
+      const tDot = document.getElementById('travel-dot');
+      const tSub = document.getElementById('travel-sub');
+      if (s.travelMode) {
+        tBtn.className = 'flex items-center justify-between p-3 rounded-2xl border border-amber-500/60 bg-amber-500/15 text-left transition active:scale-95';
+        tDot.className = 'w-3 h-3 rounded-full bg-amber-400';
+        tSub.textContent = 'Train / SPF Active';
+        tSub.className = 'text-[10px] text-amber-300 mt-0.5 font-semibold';
+      } else {
+        tBtn.className = 'flex items-center justify-between p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 text-left transition active:scale-95';
+        tDot.className = 'w-3 h-3 rounded-full bg-zinc-700';
+        tSub.textContent = 'Standard WFH';
+        tSub.className = 'text-[10px] text-zinc-400 mt-0.5';
+      }
+
+      const eBtn = document.getElementById('btn-eating-out');
+      const eDot = document.getElementById('eating-out-dot');
+      const eSub = document.getElementById('eating-out-sub');
+      const eOpts = document.getElementById('eating-out-options');
+      if (s.eatingOut) {
+        eBtn.className = 'flex items-center justify-between p-3 rounded-2xl border border-emerald-500/60 bg-emerald-500/15 text-left transition active:scale-95';
+        eDot.className = 'w-3 h-3 rounded-full bg-emerald-400';
+        eSub.textContent = `Out: ${s.eatingOutMeal === 'lunch' ? 'Lunch' : 'Dinner'}`;
+        eSub.className = 'text-[10px] text-emerald-300 mt-0.5 font-semibold';
+        eOpts.classList.remove('hidden');
+        document.getElementById('btn-out-lunch').className = s.eatingOutMeal === 'lunch'
+          ? 'py-2 px-3 rounded-xl text-xs font-bold border border-amber-400 bg-amber-400 text-zinc-950'
+          : 'py-2 px-3 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300';
+        document.getElementById('btn-out-dinner').className = s.eatingOutMeal === 'dinner'
+          ? 'py-2 px-3 rounded-xl text-xs font-bold border border-amber-400 bg-amber-400 text-zinc-950'
+          : 'py-2 px-3 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300';
+      } else {
+        eBtn.className = 'flex items-center justify-between p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 text-left transition active:scale-95';
+        eDot.className = 'w-3 h-3 rounded-full bg-zinc-700';
+        eSub.textContent = 'Home Meals';
+        eSub.className = 'text-[10px] text-zinc-400 mt-0.5';
+        eOpts.classList.add('hidden');
+      }
+
+      const kBox = document.getElementById('kitchen-check-box');
+      if (info.isVeg) {
+        kBox.classList.add('hidden');
+      } else {
+        kBox.classList.remove('hidden');
+        document.getElementById('kitchen-active-label').textContent = s.kitchenProtein ? `Active: ${s.kitchenProtein.toUpperCase()}` : 'Select Protein';
+        ['fish', 'chicken', 'mutton'].forEach(p => {
+          const el = document.getElementById(`btn-prot-${p}`);
+          if (s.kitchenProtein === p) {
+            el.className = p === 'mutton'
+              ? 'py-2 px-1 rounded-xl text-[11px] font-bold bg-amber-500 text-zinc-950 border border-amber-400 transition'
+              : 'py-2 px-1 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 border border-emerald-400 transition';
+          } else {
+            el.className = 'py-2 px-1 rounded-xl text-[11px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-300 transition';
+          }
+        });
+      }
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasks-list');
+      container.innerHTML = '';
+      todayState().tasks.forEach(task => {
+        const card = document.createElement('div');
+        card.className = `bg-card border ${task.done ? 'border-emerald-500/30 opacity-60' : 'border-cardborder'} rounded-2xl p-3.5 flex items-start gap-3 transition`;
+        card.innerHTML = `
+          <button onclick="toggleTask('${task.id}')" class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition active:scale-90 ${
+            task.done ? 'bg-emerald-500 border-emerald-500 text-zinc-950 font-bold' : 'border-zinc-600 text-transparent'
+          }">✓</button>
+          <div class="flex-1 min-w-0" onclick="openTaskModal('${task.id}')">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-900 text-emerald-400 shrink-0">${escapeHtml(task.time)}</span>
+              <h3 class="text-xs font-bold ${task.done ? 'line-through text-zinc-400' : 'text-white'} truncate">${escapeHtml(task.title)}</h3>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">${escapeHtml(task.notes)}</p>
+          </div>
+          <button onclick="openTaskModal('${task.id}')" class="text-zinc-500 hover:text-zinc-200 text-xs px-1.5 py-1">✎</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderCheckin() {
+      const s = todayState();
+      if (store.baselinePhoto) {
+        document.getElementById('img-baseline').src = store.baselinePhoto;
+        document.getElementById('img-baseline').classList.remove('hidden');
+        document.getElementById('placeholder-baseline').classList.add('hidden');
+      }
+      if (s.todayPhoto) {
+        document.getElementById('img-today').src = s.todayPhoto;
+        document.getElementById('img-today').classList.remove('hidden');
+        document.getElementById('placeholder-today').classList.add('hidden');
+      }
+      if (s.latestFeedback) {
+        document.getElementById('ai-feedback-box').classList.remove('hidden');
+        document.getElementById('ai-feedback-content').textContent = s.latestFeedback;
+      }
+    }
+
+    function renderWorkoutSplit() {
+      const container = document.getElementById('workout-split-list');
+      const todayName = getDietDayInfo().dayName;
+      const checks = todayState().workoutChecks || {};
+      container.innerHTML = WORKOUT_SPLIT.map((w, idx) => {
+        const isToday = w.day === todayName;
+        return `
+          <div class="bg-card border ${isToday ? 'border-emerald-500/50' : 'border-cardborder'} rounded-3xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="font-bold text-sm text-white">${w.day} — <span class="text-emerald-400">${w.focus}</span></div>
+              ${isToday ? '<span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">TODAY</span>' : ''}
+            </div>
+            <div class="space-y-2 pt-1">
+              ${w.exercises.map((ex, eIdx) => {
+                const key = `w_${idx}_${eIdx}`;
+                const checked = !!checks[key];
+                return `
+                  <label class="flex items-center gap-2.5 text-xs ${checked ? 'text-zinc-500 line-through' : 'text-zinc-300'} cursor-pointer">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWorkoutCheck('${key}')" class="w-4 h-4 rounded accent-emerald-500" />
+                    <span>${escapeHtml(ex)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderArchive() {
+      const s = todayState();
+      const done = s.tasks.filter(t => t.done).length;
+      const allDays = Object.values(store.days);
+      const waterStreak = allDays.filter(d => (d.waterCount || 0) >= 6).length;
+
+      document.getElementById('stat-today-comp').textContent = `${done}/${s.tasks.length}`;
+      document.getElementById('stat-days-logged').textContent = `${allDays.length}`;
+      document.getElementById('stat-weight').textContent = `${Number(s.weight || store.latestWeight || 74).toFixed(1)} kg`;
+      document.getElementById('stat-water-streak').textContent = `${waterStreak} d`;
+    }
+
+    // ---------- Navigation ----------
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('text-emerald-400', 'bg-emerald-500/10');
+        b.classList.add('text-zinc-400');
+      });
+      const active = document.getElementById(`nav-${tab}`);
+      active.classList.add('text-emerald-400', 'bg-emerald-500/10');
+      active.classList.remove('text-zinc-400');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchPlanSubtab(sub) {
+      const mBtn = document.getElementById('subtab-meals');
+      const wBtn = document.getElementById('subtab-workout');
+      if (sub === 'meals') {
+        document.getElementById('plan-meals-view').classList.remove('hidden');
+        document.getElementById('plan-workout-view').classList.add('hidden');
+        mBtn.className = 'py-2 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 transition';
+        wBtn.className = 'py-2 rounded-xl text-xs font-bold text-zinc-400 transition';
+      } else {
+        document.getElementById('plan-meals-view').classList.add('hidden');
+        document.getElementById('plan-workout-view').classList.remove('hidden');
+        wBtn.className = 'py-2 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 transition';
+        mBtn.className = 'py-2 rounded-xl text-xs font-bold text-zinc-400 transition';
+      }
+    }
+
+    // ---------- Interactive Controls ----------
+    function toggleWater(num) {
+      const s = todayState();
+      s.waterCount = s.waterCount === num ? num - 1 : num;
+      persistStore();
+      renderWater();
+      renderArchive();
+      showToast(`Hydration: ${(s.waterCount * 0.5).toFixed(1)} L / 3.0 L`);
+    }
+
+    function toggleTask(id) {
+      const t = todayState().tasks.find(x => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        persistStore();
+        renderHeader();
+        renderTasks();
+        renderArchive();
+      }
+    }
+
+    function toggleWorkoutCheck(key) {
+      const s = todayState();
+      if (!s.workoutChecks) s.workoutChecks = {};
+      s.workoutChecks[key] = !s.workoutChecks[key];
+      persistStore();
+      renderWorkoutSplit();
+    }
+
+    function toggleTravelMode() {
+      const s = todayState();
+      s.travelMode = !s.travelMode;
+      if (s.travelMode) {
+        s.tasks = s.tasks.filter(t => t.id !== 't2');
+        const t1 = s.tasks.find(t => t.id === 't1');
+        if (t1) { t1.time = '05:00 AM'; t1.title = 'Step 1: Train Wake-Up & 500ml Water'; t1.notes = 'Drink 500ml water. Pack 1L bottle, Re’equil Sunscreen, WishCare Lip Balm & full sleeves.'; }
+        const t3 = s.tasks.find(t => t.id === 't3');
+        if (t3) { t3.time = '05:30 AM'; t3.title = 'Step 3: Pre-Commute SPF & Grooming'; t3.notes = 'Apply Eye Balm → Minimalist Moisturizer → Re’equil Sunscreen → Vaseline Lotion → Lip Balm BEFORE leaving.'; }
+        showToast('Travel Mode ON (Workout hidden, SPF set)');
+      } else {
+        s.tasks = getDefaultTasks();
+        showToast('Travel Mode OFF (WFH restored)');
+      }
+      persistStore();
+      renderAll();
+    }
+
+    function toggleEatingOut() {
+      const s = todayState();
+      s.eatingOut = !s.eatingOut;
+      applyEatingOutBanking();
+      persistStore();
+      renderAll();
+      showToast(s.eatingOut ? 'Eating Out ON: Meals calorie-banked' : 'Eating Out OFF');
+    }
+
+    function setEatingOutMeal(meal) {
+      todayState().eatingOutMeal = meal;
+      applyEatingOutBanking();
+      persistStore();
+      renderAll();
+      showToast(`Calorie-banked for Outside ${meal === 'lunch' ? 'Lunch' : 'Dinner'}`);
+    }
+
+    function applyEatingOutBanking() {
+      const s = todayState();
+      if (!s.eatingOut) return;
+      const t4 = s.tasks.find(t => t.id === 't4');
+      const t7 = s.tasks.find(t => t.id === 't7');
+      const t8 = s.tasks.find(t => t.id === 't8');
+      const t9 = s.tasks.find(t => t.id === 't9');
+      if (s.eatingOutMeal === 'lunch') {
+        if (t4) t4.notes = 'CALORIE-BANKED (~320 kcal / 25g P): 3 boiled eggs (or 2 whole + 2 whites) + 1 thin roti, zero-sugar tea + 500ml water.';
+        if (t7) t7.notes = 'OUTSIDE LUNCH (~750–850 kcal / 40g+ P): Grilled/tandoori chicken, low-oil fish, or minimal-oil roll. Skip sugary drinks & fried starters.';
+        if (t8) t8.notes = 'LIGHT SNACK (~120 kcal): Final zero-sugar tea + 2 egg whites or 1 fruit only.';
+        if (t9) t9.notes = 'LEAN DINNER (~420 kcal / 32g P): 150g lean protein + salad/sabzi + 1 thin roti.';
+      } else {
+        if (t4) t4.notes = 'CALORIE-BANKED (~350 kcal / 28g P): 3 eggs or 80g paneer + 1 thin roti, zero-sugar tea + 500ml water.';
+        if (t7) t7.notes = 'HALF-CARB LUNCH (~420 kcal / 35g P): Salad + 150g lean protein + 1/2 katori rice or 1 roti + 500ml water.';
+        if (t8) t8.notes = 'LIGHT SNACK (~100 kcal): Final zero-sugar tea + 1 fruit only.';
+        if (t9) t9.notes = 'OUTSIDE DINNER (~800 kcal / 40g+ P): Grilled/tandoori chicken or paneer tikka, low-oil fish. Skip desserts & sugary drinks.';
+      }
+    }
+
+    function setKitchenProtein(protein) {
+      const s = todayState();
+      s.kitchenProtein = protein;
+      const t7 = s.tasks.find(t => t.id === 't7');
+      const t9 = s.tasks.find(t => t.id === 't9');
+      if (protein === 'fish') {
+        if (t7) t7.notes = 'FISH LUNCH: 150–180g fish (2 med pieces) + salad + 1 katori rice + 500ml water. Reapply SPF before outing.';
+        if (t9) t9.notes = 'FISH DINNER: 150–180g fish + sabzi + 2 thin rotis + final 500ml water (3.0L total).';
+      } else if (protein === 'chicken') {
+        if (t7) t7.notes = 'CHICKEN LUNCH: 150g lean chicken (skim oil) + salad + 1 katori rice + 500ml water. Reapply SPF before outing.';
+        if (t9) t9.notes = 'CHICKEN DINNER: 150g lean chicken + sabzi + 2 thin rotis + final 500ml water (3.0L total).';
+      } else if (protein === 'mutton') {
+        if (t7) t7.notes = 'MUTTON CAP LUNCH: Max 100–120g lean pieces (drain oil) + cut rice to 3/4 katori + add 2 egg whites or 100g curd + 500ml water.';
+        if (t9) t9.notes = 'MUTTON CAP DINNER: Max 100–120g lean pieces (drain oil) + 1–2 thin rotis + 2 egg whites or 100g curd + final 500ml water.';
+      }
+      persistStore();
+      renderModifiers();
+      renderTasks();
+      showToast(`Lunch & Dinner updated for ${protein.toUpperCase()}`);
+    }
+
+    // ---------- Settings Modal ----------
+    function openSettingsModal() {
+      document.getElementById('settings-api-key').value = settings.apiKey || '';
+      document.getElementById('settings-model').value = settings.model || 'gemini-2.5-flash';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      settings.apiKey = document.getElementById('settings-api-key').value.trim();
+      settings.model = document.getElementById('settings-model').value;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      document.getElementById('ai-model-tag').textContent = settings.model;
+      closeSettingsModal();
+      showToast('Settings saved to iPhone');
+    }
+
+    async function testGeminiConnection() {
+      const key = document.getElementById('settings-api-key').value.trim();
+      const model = document.getElementById('settings-model').value;
+      if (!key) { showToast('Paste your API key first', 'error'); return; }
+      const btn = document.getElementById('btn-test-api');
+      btn.textContent = 'Testing...';
+      btn.disabled = true;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }] })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast('Gemini API connected ✅');
+      } catch (e) {
+        showToast('Connection failed — check API key', 'error');
+      } finally {
+        btn.textContent = 'Test Connection';
+        btn.disabled = false;
+      }
+    }
+
+    // ---------- Task Modal ----------
+    function openTaskModal(id = null) {
+      const delBtn = document.getElementById('btn-delete-task');
+      if (id) {
+        const t = todayState().tasks.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById('task-modal-title').textContent = 'Edit Task';
+        document.getElementById('modal-task-id').value = t.id;
+        document.getElementById('modal-task-time').value = t.time;
+        document.getElementById('modal-task-name').value = t.title;
+        document.getElementById('modal-task-notes').value = t.notes;
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('task-modal-title').textContent = 'Add Custom Task';
+        document.getElementById('modal-task-id').value = '';
+        document.getElementById('modal-task-time').value = '04:00 PM';
+        document.getElementById('modal-task-name').value = '';
+        document.getElementById('modal-task-notes').value = '';
+        delBtn.classList.add('hidden');
+      }
+      document.getElementById('task-modal').classList.remove('hidden');
+    }
+
+    function closeTaskModal() { document.getElementById('task-modal').classList.add('hidden'); }
+
+    function saveTaskModal() {
+      const id = document.getElementById('modal-task-id').value;
+      const time = document.getElementById('modal-task-time').value.trim() || '12:00 PM';
+      const title = document.getElementById('modal-task-name').value.trim();
+      const notes = document.getElementById('modal-task-notes').value.trim();
+      if (!title) { showToast('Enter a task title', 'error'); return; }
+      const s = todayState();
+      if (id) {
+        const t = s.tasks.find(x => x.id === id);
+        if (t) { t.time = time; t.title = title; t.notes = notes; }
+      } else {
+        s.tasks.push({ id: 't_' + Date.now(), time, title, notes, done: false });
+      }
+      persistStore();
+      closeTaskModal();
+      renderHeader();
+      renderTasks();
+      renderArchive();
+      showToast('Task saved');
+    }
+
+    function deleteCurrentModalTask() {
+      const id = document.getElementById('modal-task-id').value;
+      todayState().tasks = todayState().tasks.filter(x => x.id !== id);
+      persistStore();
+      closeTaskModal();
+      renderHeader();
+      renderTasks();
+      renderArchive();
+      showToast('Task removed');
+    }
+
+    function confirmResetRoutine() {
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        const s = todayState();
+        s.tasks = getDefaultTasks();
+        s.travelMode = false;
+        s.eatingOut = false;
+        s.kitchenProtein = null;
+        persistStore();
+        closeConfirmModal();
+        renderAll();
+        showToast('WFH routine restored');
+      };
+    }
+
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+
+    // ---------- Direct Gemini REST API Helper ----------
+    async function callGeminiAPI(payload) {
+      if (!settings.apiKey) {
+        openSettingsModal();
+        throw new Error('NO_KEY');
+      }
+      const model = settings.model || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    // ---------- AI Schedule Modifier ----------
+    async function runAiScheduleModify() {
+      const input = document.getElementById('ai-schedule-input');
+      const query = input.value.trim();
+      if (!query) { showToast('Type your schedule change first', 'error'); return; }
+
+      const btn = document.getElementById('btn-ai-modify');
+      btn.disabled = true;
+      btn.textContent = 'Updating with Gemini...';
+
+      try {
+        const prompt = `Current tasks JSON:\n${JSON.stringify(todayState().tasks)}\n\nUser request: "${query}"\n\nUpdate, add, or remove tasks to fulfill the request (adjust wake-up/train times, skip workout if requested, calorie-bank meals if eating out, keep untouched tasks & done flags). Return ONLY valid JSON array of objects with keys: id, time, title, notes, done.`;
+        const data = await callGeminiAPI({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        });
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          todayState().tasks = parsed;
+          input.value = '';
+          persistStore();
+          renderHeader();
+          renderTasks();
+          renderArchive();
+          showToast('Schedule updated by Gemini ✨');
+        }
+      } catch (e) {
+        if (e.message !== 'NO_KEY') showToast('AI update failed — check API key', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Apply with Gemini AI';
+      }
+    }
+
+    // ---------- Weight & Photo Check-In ----------
+    function saveDailyWeight() {
+      const val = parseFloat(document.getElementById('weight-input').value);
+      if (isNaN(val) || val < 40 || val > 150) { showToast('Enter valid kg', 'error'); return; }
+      todayState().weight = val;
+      store.latestWeight = val;
+      store.weightHistory = (store.weightHistory || []).filter(x => x.date !== todayKey);
+      store.weightHistory.push({ date: todayKey, weight: val });
+      persistStore();
+      renderHeader();
+      renderArchive();
+      showToast(`Weight logged: ${val.toFixed(1)} kg`);
+    }
+
+    function compressImage(file, maxWidth = 450, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoUpload(event, slot) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 450, 0.65);
+        if (slot === 'baseline') {
+          store.baselinePhoto = dataUrl;
+          showToast('Day 1 Baseline saved');
+        } else {
+          todayState().todayPhoto = dataUrl;
+          showToast('Today’s photo saved');
+        }
+        persistStore();
+        renderCheckin();
+      } catch {
+        showToast('Image compression failed', 'error');
+      }
+    }
+
+    async function analyzeWithGeminiMentor() {
+      const s = todayState();
+      if (!s.todayPhoto) { showToast('Upload or snap Today’s Photo first', 'error'); return; }
+      const btn = document.getElementById('btn-analyze-mentor');
+      btn.disabled = true;
+      btn.textContent = '🧠 Analyzing with Gemini...';
+
+      try {
+        const done = s.tasks.filter(t => t.done).length;
+        const pct = Math.round((done / s.tasks.length) * 100);
+        const waterL = (s.waterCount * 0.5).toFixed(1);
+
+        const parts = [{
+          text: `Act as a blunt, constructive grooming and fitness mentor. Metrics: Weight ${s.weight} kg (167 cm, target 64-66 kg), Tasks Completed: ${pct}% (${done}/${s.tasks.length}), Water: ${waterL} L / 3.0 L. ${store.baselinePhoto ? 'Image 1 is Day 1 Baseline. Image 2 is Today.' : 'Image 1 is Today.'} Evaluate grooming, 2-3mm beard neatness, under-eye fatigue, lighting/angle consistency (never hallucinate 24h fat loss), and habit adherence. End with 3 crisp action bullets for tomorrow. Keep under 160 words.`
+        }];
+        if (store.baselinePhoto) {
+          parts.push({ inlineData: { mimeType: 'image/jpeg', data: store.baselinePhoto.split(',')[1] } });
+        }
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: s.todayPhoto.split(',')[1] } });
+
+        const data = await callGeminiAPI({ contents: [{ parts }] });
+        const feedback = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!feedback) throw new Error('Empty response');
+
+        s.latestFeedback = feedback;
+        persistStore();
+        renderCheckin();
+        showToast('Mentor feedback saved');
+      } catch (e) {
+        if (e.message !== 'NO_KEY') showToast('Analysis failed — check API key', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧠 Get Ruthless Mentor AI Feedback';
+      }
+    }
+
+    // ---------- Rest & HIIT Timer ----------
+    let timerSec = 60, timerInit = 60, timerInt = null;
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 880; gain.gain.value = 0.15;
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 250);
+      } catch {}
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    function setTimerPreset(sec, label) {
+      clearInterval(timerInt); timerInt = null;
+      timerSec = sec; timerInit = sec;
+      document.getElementById('timer-mode-label').textContent = label;
+      document.getElementById('btn-timer-toggle').textContent = 'Start';
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('btn-timer-toggle');
+      if (timerInt) {
+        clearInterval(timerInt); timerInt = null;
+        btn.textContent = 'Resume';
+      } else {
+        if (timerSec <= 0) timerSec = timerInit;
+        btn.textContent = 'Pause';
+        timerInt = setInterval(() => {
+          timerSec--;
+          updateTimerUI();
+          if (timerSec <= 0) {
+            clearInterval(timerInt); timerInt = null;
+            btn.textContent = 'Start';
+            playBeep();
+            showToast('Timer done! Next set 💪');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInt); timerInt = null;
+      timerSec = timerInit;
+      document.getElementById('btn-timer-toggle').textContent = 'Start';
+      updateTimerUI();
+    }
+
+    // ---------- Markdown Export & JSON Backup ----------
+    function buildMarkdownReport() {
+      const s = todayState();
+      const done = s.tasks.filter(t => t.done).length;
+      const pct = Math.round((done / s.tasks.length) * 100);
+      const bmi = (s.weight / (1.67 * 1.67)).toFixed(1);
+      const info = getDietDayInfo();
+
+      let md = `# Discipline OS — Daily Log (${todayKey})\n\n`;
+      md += `- **Day Type:** ${info.badgeText}\n`;
+      md += `- **Weight & BMI:** ${s.weight} kg (167 cm | BMI ${bmi} | Target: 64–66 kg)\n`;
+      md += `- **Tasks Completed:** ${done}/${s.tasks.length} (${pct}%)\n`;
+      md += `- **Hydration:** ${(s.waterCount * 0.5).toFixed(1)} L / 3.0 L\n`;
+      md += `- **Modifiers:** Travel=${s.travelMode ? 'Yes' : 'No'} | Eating Out=${s.eatingOut ? s.eatingOutMeal : 'No'} | Kitchen=${s.kitchenProtein || 'Default'}\n\n`;
+      if (s.latestFeedback) {
+        md += `## Gemini Mentor Feedback\n${s.latestFeedback}\n\n`;
+      }
+      md += `## Routine Checklist\n`;
+      s.tasks.forEach(t => {
+        md += `- [${t.done ? 'x' : ' '}] **${t.time}** — ${t.title}\n`;
+      });
+      return md;
+    }
+
+    function copyNotebookMarkdown() {
+      const ta = document.getElementById('notebook-md-output');
+      ta.value = buildMarkdownReport();
+      ta.select();
+      document.execCommand('copy');
+      showToast('Markdown copied for Gemini Notebook');
+    }
+
+    function downloadNotebookMarkdown() {
+      const md = buildMarkdownReport();
+      document.getElementById('notebook-md-output').value = md;
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `discipline-os-${todayKey}.md`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .md report');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `discipline-os-backup-${todayKey}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full JSON backup downloaded');
+    }
+
+    function restoreJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !parsed.days) throw new Error('Invalid backup');
+          store = parsed;
+          if (!store.days[todayKey]) {
+            store.days[todayKey] = {
+              date: todayKey, tasks: getDefaultTasks(), waterCount: 0,
+              travelMode: false, eatingOut: false, eatingOutMeal: 'lunch',
+              kitchenProtein: null, weight: store.latestWeight || 74.0,
+              workoutChecks: {}, todayPhoto: null, latestFeedback: null
+            };
+          }
+          persistStore();
+          renderAll();
+          showToast('Backup restored successfully');
+        } catch {
+          showToast('Invalid JSON backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>
